@@ -1001,11 +1001,27 @@ aside{padding:18px;display:flex;flex-direction:column;justify-content:space-betw
 .lower{padding:14px 18px}.steps{display:flex;gap:5px;margin-bottom:9px}.steps button{flex:1;border:0;background:#eaf1f4;padding:8px 3px}.steps .now{background:#123f57;color:white}
 input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13px}details{margin:12px 3px;max-width:1050px}summary{font-weight:bold;color:#00685c;cursor:pointer}details p{margin:8px 0}
 @media(max-width:970px){.layout{grid-template-columns:1fr}section{padding:12px}.photo{aspect-ratio:1.8}aside{padding:13px}.tag{font-size:11px;padding:3px 6px}.steps button{font-size:12px}.lower{padding:10px}.labels{font-size:11px}#lg_story{font-size:14px}.dot{width:8px;height:8px}button,select{font-size:13px;padding:8px}#lg_chart{max-height:145px}}
+
+#pair,#camera{display:none}.dual .layout{grid-template-columns:minmax(0, 43fr) minmax(0,57fr)}
+.dual aside{display:none}.dual #pair,.dual #camera{display:block}
+.dual .photo{aspect-ratio:1.7}.dual .labels{font-size:13px}.dual #lg_story{padding:9px 16px;min-height:62px;font-size:14px}
+#camera{padding:10px 14px 0;color:#b9e0eb;font-size:13px}#camera button{background:#22445e;border:0;color:white;padding:5px 12px;margin-left:6px}#camera .selected{background:#aeffeb;color:#053947}
+#pair{padding:14px;background:white;border:1px solid #d6e3e8;border-radius:18px;min-width:0}
+#pair .between{font-size:14px;gap:4px}
+.twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
+.lane{padding:9px 12px;background:#f1f6fb;border-radius:10px;border-top:4px solid var(--c);font-size:14px;font-variant-numeric:tabular-nums}
+.lane h2{color:var(--c);font-size:18px}.lane strong{font-size:25px;line-height:1.25;letter-spacing:-.7px}
+.lane em{font-style:normal;font-weight:600;font-size:12px}
+.lane .math{margin:5px 0;padding:5px 0;border-block:1px solid #c9dbe6;font-size:13px;line-height:1.5}
+.trend{font-size:13px;color:#385064;font-weight:600}.trend svg{display:block;width:100%;max-height:114px}
+#delta{font-size:14px;padding:7px 10px;background:#e4f5f0;color:#104f49;border-radius:8px;margin-top:4px}
+@media(max-width:1050px){.dual .layout{grid-template-columns:1fr}.dual .photo{aspect-ratio:2.15}}
+@media(max-width:580px){#pair{padding:8px}.twins{gap:5px}.lane{padding:7px 5px;font-size:12px}.lane .math,.lane .between,#pair .between{font-size:12px}.lane strong{font-size:20px}.lane h2{font-size:16px}.dual .labels{font-size:10px}.dual .photo{aspect-ratio:1.78}.trend{font-size:11px}.lane em{font-size:10px}}
 </style>
 <section>
 <div class="top"><div><div class="eyebrow">Closed-loop simulation &nbsp; / &nbsp; 230 V phase to neutral</div><h1>Live grid &amp; D-STATCOM</h1></div>
 <div class="controls"><select aria-label="Grid event" id="lg_event"><option value="auto">Auto · rise and dip</option><option value="rise">Solar export · high</option><option value="dip">Load surge · low</option></select>
-<select id="lg_mode" aria-label="Controller"><option>PI</option><option>Droop</option><option>Off</option></select>
+<select id="lg_mode" aria-label="Controller"><option value="Compare">Droop vs PI</option><option>PI</option><option>Droop</option><option>Off</option></select>
 <select id="lg_speed" aria-label="Playback speed"><option value="1">Slow</option><option value=".5">Extra slow</option><option value="2">Faster</option></select>
 <button id="lg_play">Ⅱ Pause</button><button id="lg_reset">↺ Restart</button></div></div>
 <div class="layout">
@@ -1020,7 +1036,7 @@ input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13
 </svg>
 <div class="dot" style="--x:15.6%;--y:35%"></div><div class="dot" style="--x:89.8%;--y:42%"></div>
 <div class="labels"><div title="Transformer low-voltage bus. The displayed voltage includes actual converter output.">DT bus<b id="lg_dt"></b></div><div title="Positive reactive power injects into the bus. Negative power absorbs from it."><span id="lg_dir">D-STATCOM</span><b id="lg_unit"></b></div><div title="Controller request after the 50 kVAr command limit.">Controller<b id="lg_ctrl"></b></div><div title="Illustrative consumer at the same bus. No separate service-line impedance is modelled.">Meter<b id="lg_meter2"></b></div></div>
-</div><div id="lg_story"></div></div>
+</div><div id="camera">Scene follows<button id="seeDroop">Droop</button><button id="seePI">PI</button></div><div id="lg_story"></div></div>
 <aside>
 <div class="between"><h2>Voltage response</h2><span class="muted">218.5–241.5 V band</span></div>
 <div class="volts"><div title="Counterfactual voltage with reactive support set to zero"><small>No support</small><strong id="lg_raw"></strong></div><span style="font-size:24px">→</span><div title="Voltage solved from the current device output"><small>Grid now</small><strong id="lg_meter"></strong></div></div>
@@ -1028,12 +1044,17 @@ input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13
 <div><div class="between muted"><span>Bus voltage (V)</span><span id="lg_clock"></span></div>
 <svg id="lg_chart" viewBox="0 0 360 113" role="img" aria-label="Bus voltage versus time since disturbance, green shaded study band"></svg>
 <div class="between muted"><span>− − Without support</span><span>━ Grid now</span><span>Time (s)</span></div></div>
-</aside></div>
+</aside><div id="pair">
+<div class="between"><b id="sync"></b><span id="noQ"></span></div>
+<div class="twins"><div class="lane" style="--c:#1652be" id="laneDroop"></div><div class="lane" style="--c:#873eaa" id="lanePI"></div></div>
+<div class="twins"><div class="trend">Voltage (V) vs time (s)<svg viewBox="0 0 275 104" id="plotv" role="img" aria-label="Voltage response over one second"></svg></div><div class="trend">Reactive power (kVAr) vs time (s)<svg viewBox="0 0 275 104" id="plotu" role="img" aria-label="Actual reactive power over one second"></svg></div></div>
+<div class="between"><b style="color:#1652be">┄ Droop</b><b style="color:#873eaa">━ PI</b><span class="muted">− Absorb / + Inject</span></div>
+<div id="delta"></div></div></div>
 <div class="lower"><div class="steps">${['Normal','Event','Sense','Calculate','Command','Response'].map((v,i)=>'<button data-jump="'+i+'">'+(i+1)+' '+v+'</button>').join('')}</div>
 <input type="range" aria-label="Scrub demonstration" id="lg_seek" min="0" max="2600" value="0">
 <div class="between muted"><span>Click a stage to pause there. The first calculation is shown in slow motion.</span><span>Illustrative scene · simulated readings · no live connection</span></div></div>
 <details><summary>How does the controller stabilize voltage?</summary>
-<p>Watch the transformer and the consumer meter. Both show the same low-voltage bus in this balanced model. The upper path shows net active power, reversed during export. Red indicates voltage outside the study band. Green means inside the band, even when the voltage has not reached 230 V.</p>
+<p>Droop vs PI runs two independent copies of the same grid. The photograph-style illustration follows the controller you choose, while the graphs keep both traces. The green area is the portion of the 218.5–241.5 V band shown on the chart. The error uses the previous sensor sample. Request is the calculated value, command is capped at ±50 kVAr, and delivered power includes response lag and the current limit. The displayed integral is the stored contribution before the update. Calculations use unrounded values.</p><p>Watch the transformer and the consumer meter. Both show the same low-voltage bus in this balanced model. The upper path shows net active power, reversed during export. Red indicates voltage outside the study band. Green means inside the band, even when the voltage has not reached 230 V.</p>
 <p>Solar export combines a 242 V source with −40 kW. The load event uses a 219 V source, 80 kW and 20 kVAr. Cyan dots carry the reading to the controller. Yellow dots carry the command. The lower path shows reactive power between the shunt converter and the grid.</p>
 <p>PI uses 5 times the voltage error plus an integral term with anti-windup. Droop uses 50/11.5 times the error. Negative output absorbs reactive power and lowers voltage. Positive output injects reactive power and raises voltage. The device has a 50 kVAr limit, a current ceiling and a 50 ms time constant. Even at full output, voltage can remain outside the band.</p>
 <p>The simulation updates every 10 ms. Each event starts independently at nominal voltage. The first five presentation stages freeze physical time to explain the decision. The device and voltage then evolve together. Choose Off to compare the same event without compensation. The scene is an AI-generated illustration, not a photograph of the study site.</p></details>
@@ -1041,17 +1062,58 @@ input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13
 const el=id=>root.getElementById(id),sec=root.querySelector('section'),fmt=x=>x.toFixed(2),v=x=>fmt(x)+' V',q=x=>(x>0?'+':'')+x.toFixed(1)+' kVAr',tone=x=>x>241.5||x<218.5?'#bb2338':'#007257'
 let t=0,high=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frames=[],last=0
 const stages=[0,300,600,900,1200,1500]
+
+let twins={},watch='PI'
 function prepare(){
+ for(const policy of ['Droop','PI','Off'])twins[policy]=compute(policy)
+ frames=twins[el('lg_mode').value==='Compare'?watch:el('lg_mode').value]
+}
+for(const name of ['Droop','PI'])el('see'+name).onclick=()=>{watch=name;frames=twins[name];paint()}
+const colors={Droop:'#1652be',PI:'#873eaa'}
+function pairView(st,n,a){
+ const i=Math.max(0,n-1)
+ let actual={},out={}
+ for(const k of ['Droop','PI']){
+  const r=twins[k][i],e=230-r.sensed,cmd=clip(r.cmd,50),y=n?r.v:a,u=n?r.u:0
+  actual[k]=y;out[k]=u
+  el('see'+k).classList.toggle('selected',k===watch)
+  const rule=k==='PI'?'5 × ('+fmt(e)+') + ('+fmt(r.e0)+')':'(50 / 11.5) × ('+fmt(e)+')'
+  const row=(key,val)=>'<div class="between"><span>'+key+'</span><b>'+val+'</b></div>'
+  el('lane'+k).innerHTML='<div class="between"><h2>'+k+'</h2><em style="color:'+tone(y)+'">'+(y>241.5?'HIGH':y<218.5?'LOW':'IN BAND')+'</em></div><strong style="color:'+tone(y)+'">'+v(y)+'</strong>'+
+  row('Delivered',q(u))+'<div class="math">'+(st<2?'Target 230 V<br>Waiting for sensor':('230 − '+fmt(r.sensed)+' = '+v(e)+'<br>'+(st<3?'Waiting for calculation':rule)))+'</div>'+
+  row('Request',st>=3?q(r.cmd):'—')+row('Command',st>=4?q(cmd):'—')+
+  '<div class="muted" style="font-size:12px">'+(k==='PI'?'Integral used '+(st>=3?q(r.e0):'—'):'Present error only')+'</div>'
+ }
+ el('sync').textContent='Same event · '+fmt(n/100)+' s'
+ el('noQ').textContent='Without support '+v(a)
+ const gain=Math.abs(230-actual.Droop)-Math.abs(230-actual.PI)
+ el('delta').textContent=n?(Math.abs(gain)<.005?'Equal voltage error to 0.01 V.':(gain>0?'PI':'Droop')+' is '+v(Math.abs(gain))+' closer to 230 V.')+' Output difference '+Math.abs(out.PI-out.Droop).toFixed(2)+' kVAr.':st>=3?'Both use the same starting voltage. Compare each request with the ±50 kVAr limit.':'Same grid, same 50 kVAr device. Only PI remembers past errors.'
+ for(const field of ['v','u']){
+  const volt=field==='v',lo=volt?(high?238.5:215.5):-55,hi=volt?(high?243.5:220.5):55
+  const Y=x=>8+73*(hi-x)/(hi-lo),X=j=>36+j*2.28
+  let g=volt?'<rect x="36" y="'+Y(Math.min(241.5,hi))+'" width="228" height="'+(Y(Math.max(218.5,lo))-Y(Math.min(241.5,hi)))+'" fill="#dcf5eb"/>':''
+  for(const x of volt?(high?[239,240,241.5,243]:[216,217,218.5,220]):[-50,0,50])g+='<text x="31" text-anchor="end" y="'+(Y(x)+4)+'">'+x+'</text><path d="M36 '+Y(x)+' H264" stroke="#b6c6cf" stroke-dasharray="3 4"/>'
+  for(const j of [0,50,100])g+='<text x="'+X(j)+'" y="98" text-anchor="middle">'+(j/100)+'</text>'
+  for(const k of ['PI','Droop']){
+   let d='M36 '+Y(volt?a:0)
+   for(let j=0;j<n;j++)d+=' L'+X(j+1)+' '+Y(twins[k][j][field])
+   g+='<path fill="none" stroke="'+colors[k]+'" stroke-width="'+(k==='PI'?3.6:2.4)+'" '+(k==='Droop'?'stroke-dasharray="5 3"':'')+' d="'+d+'"/><circle cx="'+X(n)+'" cy="'+Y(volt?actual[k]:out[k])+'" fill="'+colors[k]+'" r="'+(k==='PI'?4:2.4)+'"/>'
+  }
+  el('plot'+field).innerHTML=g
+ }
+}
+function compute(policy){
  const state={u:0,integral:0}
- frames=Array.from({length:101},(_,i)=>{
+ return Array.from({length:101},(_,i)=>{
   const prev=state.u,e0=state.integral
-  const row=tick(high?500:200,state,el('lg_mode').value,50,.05)
+  const row=tick(high?500:200,state,policy,50,.05)
   return {...row,prev,e0,sensed:bus(row.E,row.P,row.Q,prev)}
  })
 }
 function paint(){
  const st=stages.filter(x=>x<=t).length-1,n=Math.max(0,Math.min(100,Math.floor(t<1900?(t-1500)/20:20+(t-1900)/6.25))),r=frames[Math.max(0,n-1)]
- const mode=el('lg_mode').value,enabled=mode!=='Off',a=st?r.a:230,y=n?r.u:0,b=n?r.v:a,err=230-r.sensed,command=clip(r.cmd,50)
+ const dual=el('lg_mode').value==='Compare',mode=dual?watch:el('lg_mode').value,enabled=mode!=='Off',a=st?r.a:230,y=n?r.u:0,b=n?r.v:a,err=230-r.sensed,command=clip(r.cmd,50)
+ sec.classList.toggle('dual',dual);if(dual)pairView(st,n,a)
  const ok=tone(b)==='#007257',action=high?'absorb':'inject',volts=v(b)
  const set=(id,val)=>el(id).textContent=val
  sec.style.setProperty('--signal',tone(b));sec.style.setProperty('--light',ok?'#56ffb7':'#ff6868')
@@ -1071,7 +1133,7 @@ function paint(){
  'The controller senses '+v(a)+' at the bus. A '+(high?'negative':'positive')+' error calls for reactive power '+(high?'absorption.':'injection.'),
  'The '+mode+' controller requests '+q(r.cmd)+'. The converter command is limited to '+q(command)+'.',
  'Command sent. The D-STATCOM will '+action+' reactive power '+(high?'from':'into')+' the bus.',
- (ok?'Back inside the study band. ':'Outside the study band. ')+(n?'The D-STATCOM '+(y<0?'absorbs ':'injects ')+q(Math.abs(y))+'. The bus '+(b<a?'falls':'rises')+' from '+v(a)+' to '+v(b)+'.':'Converter response begins now.')][st]
+ (ok?'Back inside the study band. ':'Outside the study band. ')+(n?'The D-STATCOM '+(y<0?'absorbs ':'injects ')+Math.abs(y).toFixed(1)+' kVAr'+'. The bus '+(b<a?'falls':'rises')+' from '+v(a)+' to '+v(b)+'.':'Converter response begins now.')][st]
  if(!enabled&&st>1)story='Controller off. No reactive power flows through the converter. The grid stays at '+v(a)+'. Select PI or Droop to compare.'
  set('lg_story',story)
  const rule=mode==='PI'?'5 × ('+fmt(err)+') + '+fmt(r.e0):'50 × ('+fmt(err)+') / 11.5'
