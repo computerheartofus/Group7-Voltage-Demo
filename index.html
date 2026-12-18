@@ -1018,7 +1018,51 @@ input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13
 @media(max-width:1050px){.dual .layout{grid-template-columns:1fr}.dual .photo{aspect-ratio:2.15}}
 @media(max-width:580px){#pair{padding:8px}.twins{gap:5px}.lane{padding:7px 5px;font-size:12px}.lane .math,.lane .between,#pair .between{font-size:12px}.lane strong{font-size:20px}.lane h2{font-size:16px}.dual .labels{font-size:10px}.dual .photo{aspect-ratio:1.78}.trend{font-size:11px}.lane em{font-size:10px}}
 </style>
-<section>
+<style>
+#sizing{margin-top:14px}#sizing .box{background:white;border:1px solid #cfdee7;border-radius:14px;padding:16px;margin:12px 0}
+#sizing .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+#sizing .cards div{padding:13px;background:#eaf3f7;border-radius:10px}
+#sizing b.big{font-size:23px;display:block}#sizing .scroll{overflow:auto}
+#sizing table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+#sizing td,#sizing th{padding:7px 10px;border-bottom:1px solid #dde9ed}#sizing th{background:#11334a;color:white}#sizing td:first-child,#sizing th:first-child{text-align:left}
+#sizing tr.active{background:#d8f2ef;font-weight:700}
+#sizing .rail{display:inline-block;width:100px;height:9px;border-radius:3px;background:#f8cfca;margin-right:10px;overflow:hidden}#sizing .rail i{display:block;height:100%;background:#008573;transition:width .4s}
+#sizing .message{background:#edf4fa;padding:11px;border-left:4px solid #02685b;margin:10px 0}
+#sizing label{font-size:13px;font-weight:600}#sizing select{display:block;margin-top:4px}
+#sizing .good{color:#006b54}#sizing .bad{color:#b32937}
+#sizing .cards .site{border:2px solid #008977;background:#edfff9}
+#sizing p{margin:7px 0}#sizing h2{margin-bottom:6px}
+#switcher{display:flex;gap:6px;padding:12px 24px 0;max-width:1320px;margin:auto}
+#switcher .picked{background:#11334a;color:white}
+@media(max-width:600px){#sizing .cards{gap:4px}#sizing .cards div{padding:6px;font-size:12px}#sizing b.big{font-size:16px}#sizing .box{padding:9px}#switcher{padding:10px 12px 0}}
+</style>
+<div id="switcher"><button id="ctrlView" class="picked">Controller replay</button><button id="sizeView">Size &amp; location</button></div>
+<section id="sizing" hidden>
+<div class="eyebrow">Simulation only · 200 kVA transformer · 230 V phase to neutral</div>
+<h1>How much compensation is enough?</h1>
+<p id="originNote"></p>
+<div class="box">
+<div class="between"><h2>1 &nbsp; Transformer bus capacity sweep</h2><button id="cycleSize">▶ Compare sizes</button></div>
+<div class="controls">
+<label>Assumed load<select id="sLoad"><option value="80,20">80 kW / 20 kVAr</option><option value="190,50">190 kW / 50 kVAr</option><option value="-40,0">Export 40 kW / 0 kVAr</option><option value="0,0">No load</option></select></label>
+<label>Grid sensitivity<select id="sGrid"></select></label>
+<label>Device rating<select id="sRate"></select></label></div>
+<div class="cards" id="sumCards"></div>
+<div class="message" id="verdict"></div>
+<div class="scroll"><table><thead><tr><th>Rating (kVAr)</th><th>All phases in band</th><th>Outside blocks</th><th>Peak phase (V)</th><th>Peak |Q| (kVAr)</th><th>Peak kVA</th></tr></thead><tbody id="sRows"></tbody></table></div>
+<details><summary>How are the capacity and limits calculated?</summary>
+<p>Each half hour passes only if every phase stays within 218.5–241.5 V. This is a study band, not a determination of statutory compliance. Missing three-phase samples are excluded. We infer a source separately from each original mean at the selected load and solve the balanced two-bus equation. The simulated voltage change shifts all three phases equally.</p>
+<p>Using perfect knowledge of that block, the controller requests only enough reactive power to bring the most extreme phase to the nearest boundary. It cannot correct a phase spread greater than 23 V. The sweep enforces the converter rating, current ceiling and √(P² + (Q − u)²) ≤ 200 kVA. A larger device cannot override transformer headroom. Values are rounded for display.</p>
+<p>This is an optimistic same-step feasibility test. It does not predict a real controller’s behaviour, switching losses, transients or harmonic performance. A passing size is the smallest tested rating for these samples and assumptions only.</p></details>
+</div>
+<div class="box"><h2>2 &nbsp; Where would the device have the most effect?</h2>
+<p>Separate illustrative feeder · three balanced buses · hypothetical voltages and line reactance. The capacity and grid settings above carry over. This example assumes 40 kW export and zero initial reactive load.</p>
+<div class="controls"><label>Voltage pattern<select id="pattern"><option>Remote solar rise</option><option>Uniform high voltage</option><option>High at transformer</option></select></label>
+<label>Place D-STATCOM at<select id="site"><option>DT secondary</option><option>Feeder midpoint</option><option>Remote end</option></select></label></div>
+<div class="cards" id="nodes"></div><div class="scroll"><table><thead><tr><th>Candidate site</th><th>Required absorption</th><th>Delivered</th><th>Worst voltage</th><th>All buses</th></tr></thead><tbody id="sites"></tbody></table></div>
+<p id="siteResult" class="message"></p>
+<details><summary>Why can the preferred site change?</summary><p>In this linear radial illustration, an injection at a site affects a bus through their shared path. Each shared line section adds an assumed 0.025 V/kVAr to the selected transformer sensitivity. We compare the least absorption that keeps every bus inside the band, allowing for the lower bound and 200 kVA transformer. Equal results are ties. The voltage patterns are examples, not feeder measurements.</p><p>A real siting study needs topology, line impedances, phase connections, coincident voltage and signed load readings, tap positions, thermal and protection constraints, and a validated unbalanced power flow. Do not use these examples to order equipment or choose an installation point.</p></details>
+</div></section><section>
 <div class="top"><div><div class="eyebrow">Closed-loop simulation &nbsp; / &nbsp; 230 V phase to neutral</div><h1>Live grid &amp; D-STATCOM</h1></div>
 <div class="controls"><select aria-label="Grid event" id="lg_event"><option value="auto">Auto · rise and dip</option><option value="rise">Solar export · high</option><option value="dip">Load surge · low</option></select>
 <select id="lg_mode" aria-label="Controller"><option value="Compare">Droop vs PI</option><option>PI</option><option>Droop</option><option>Off</option></select>
@@ -1059,7 +1103,9 @@ input{width:100%;accent-color:#007c71;margin:0}.muted{color:#50697a;font-size:13
 <p>PI uses 5 times the voltage error plus an integral term with anti-windup. Droop uses 50/11.5 times the error. Negative output absorbs reactive power and lowers voltage. Positive output injects reactive power and raises voltage. The device has a 50 kVAr limit, a current ceiling and a 50 ms time constant. Even at full output, voltage can remain outside the band.</p>
 <p>The simulation updates every 10 ms. Each event starts independently at nominal voltage. The first five presentation stages freeze physical time to explain the decision. The device and voltage then evolve together. Choose Off to compare the same event without compensation. The scene is an AI-generated illustration, not a photograph of the study site.</p></details>
 </section>`
-const el=id=>root.getElementById(id),sec=root.querySelector('section'),fmt=x=>x.toFixed(2),v=x=>fmt(x)+' V',q=x=>(x>0?'+':'')+x.toFixed(1)+' kVAr',tone=x=>x>241.5||x<218.5?'#bb2338':'#007257'
+
+
+const el=id=>root.getElementById(id),sec=root.querySelector('section:not(#sizing)'),fmt=x=>x.toFixed(2),v=x=>fmt(x)+' V',q=x=>(x>0?'+':'')+x.toFixed(1)+' kVAr',tone=x=>x>241.5||x<218.5?'#bb2338':'#007257'
 let t=0,high=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frames=[],last=0
 const stages=[0,300,600,900,1200,1500]
 
@@ -1147,6 +1193,79 @@ function paint(){
  el('lg_seek').value=t
  sec.classList.toggle('stop',!playing);set('lg_play',playing?'Ⅱ Pause':'▶ Play')
 }
+
+const panel=el('sizing'),original=el('lg_event').closest('section')
+let sweepTimer=null,cacheKey='',results=[]
+function stopSweep(){clearInterval(sweepTimer);sweepTimer=null;el('cycleSize').textContent='▶ Compare sizes'}
+function openSize(on){
+ stopSweep();panel.hidden=!on;original.hidden=on
+ el('sizeView').classList.toggle('picked',on);el('ctrlView').classList.toggle('picked',!on)
+ if(on)updateSizes()
+}
+el('sizeView').onclick=()=>openSize(true);el('ctrlView').onclick=()=>openSize(false)
+const ratings=[0,25,50,75,100,125,150,175,200,225,250,300]
+const choices=LAB.grids.map((g,i)=>i).sort((a,b)=>LAB.grids[a][5]-LAB.grids[b][5])
+el('sGrid').innerHTML=[choices[0],12,choices.at(-1)].map((i,j)=>'<option value="'+i+'">'+['Low','Nominal','High'][j]+' · '+LAB.grids[i][5].toFixed(4)+' V/kVAr</option>').join('')
+el('sGrid').value='12'
+el('sRate').innerHTML=ratings.map(l=>'<option value="'+l+'">'+l+' kVAr</option>').join('')
+el('sRate').value='50'
+const samples=LAB.rows.slice(3504,4368).map(r=>r.slice(0,3)).filter(a=>a.every(Number.isFinite))
+const card=(label,num,cls='')=>'<div><span>'+label+'</span><b class="big '+cls+'">'+num+'</b></div>'
+const cells=arr=>arr.map(t=>'<td>'+t+'</td>').join('')
+const pct=x=>(100*x/samples.length).toFixed(1)+'%'
+function capacity(P,Q,R,X,L){
+ const head=Math.sqrt(200**2-P**2)
+ let inside=0,peak=0,effort=0,maxVA=0
+ for(const row of samples){
+  const m=mean(row),hi=Math.max(...row),lo=Math.min(...row),d=hi>241.5?241.5-hi:lo<218.5?218.5-lo:0
+  const E2=(m+(R*P+X*Q)*1000/(3*m))**2+((X*P-R*Q)*1000/(3*m))**2
+  function volts(u){
+   const a=(R*P+X*(Q-u))*1000/3,b=(X*P-R*(Q-u))*1000/3,k=E2-2*a
+   return Math.sqrt((k+Math.sqrt(k*k-4*(a*a+b*b)))/2)
+  }
+  let u=0
+  if(d&&L){
+   const dir=Math.sign(d)
+   let left=0,right=Math.min(L,head+dir*Q)
+   for(let i=0;i<30;i++){
+    const z=(left+right)/2,busV=volts(dir*z)
+    if(z>L*busV/230||dir*(busV-m)>=Math.abs(d))right=z
+    else left=z
+   }
+   u=dir*left
+  }
+  const change=u?volts(u)-m:0,va=Math.hypot(P,Q-u)
+  if(!Number.isFinite(change)||va>200.000001||Math.abs(u)>L*Math.min(1,(m+change)/230)+1e-6)throw Error('Invalid operating point')
+  if(hi+change<=241.5000001&&lo+change>=218.4999999)inside++
+  peak=Math.max(peak,hi+change);effort=Math.max(effort,Math.abs(u));maxVA=Math.max(maxVA,va)
+ }
+ return {L,inside,peak,effort,maxVA}
+}
+function updateSizes(){
+ const [P,Q]=el('sLoad').value.split(',').map(Number),[,,,rr,xx,gain]=LAB.grids[+el('sGrid').value],L=+el('sRate').value
+ const key=[P,Q,rr,xx].join()
+ if(cacheKey!==key){results=ratings.map(l=>capacity(P,Q,rr,xx,l));cacheKey=key}
+ const cur=results.find(x=>x.L===L),best=results.reduce((a,b)=>a.inside>=b.inside?a:b)
+ const head=Math.sqrt(200**2-P**2)-Q
+ el('originNote').textContent='Synthetic replay'+' · 13–30 November · '+samples.length+' valid half-hours of 864. Every phase must stay within the 218.5–241.5 V study band.'
+ el('sumCards').innerHTML=card('Absorption headroom',fmt(head)+' kVAr')+card('All phases in band',cur.inside+' / '+samples.length,cur.inside===samples.length?'good':'bad')+card('Highest phase',v(cur.peak),cur.peak>241.5000001?'bad':'good')
+ el('verdict').textContent=(best.inside===samples.length?'Smallest tested rating covering all blocks: '+best.L+' kVAr.':'No tested size covers all blocks. '+best.L+' kVAr is the first to reach the best coverage of '+pct(best.inside)+'. '+(samples.length-best.inside)+' blocks still fail.')+' The transformer allows up to '+fmt(head)+' kVAr of absorption at this load.'
+ el('sRows').innerHTML=results.map(x=>'<tr class="'+(x===cur?'active':'')+'">'+cells([x.L||'Off','<span class="rail"><i style="width:'+pct(x.inside)+'"></i></span>'+pct(x.inside),samples.length-x.inside,fmt(x.peak),fmt(x.effort),fmt(x.maxVA)])+'</tr>').join('')
+ const base=[[240,243,246],[244,244,244],[244,240,235]][el('pattern').selectedIndex],names=['DT secondary','Midpoint','Remote end'],which=el('site').selectedIndex
+ const sites=names.map((name,j)=>{
+  const sens=base.map((_,i)=>gain+Math.min(i,j)*.025)
+  const need=Math.max(0,...base.map((x,i)=>(x-241.5)/sens[i]))
+  const use=Math.min(need,L,Math.sqrt(200**2-40**2),...base.map((x,i)=>(x-218.5)/sens[i]))
+  const vals=base.map((x,i)=>x-use*sens[i])
+  return {name,need,use,vals,pass:vals.every(x=>x<=241.500001&&x>=218.499999)}
+ })
+ el('nodes').innerHTML=sites[which].vals.map((x,i)=>'<div class="'+(i===which?'site':'')+'">'+names[i]+'<br>'+base[i]+' V →<b class="big '+(x>241.500001?'bad':'good')+'">'+v(x)+'</b>'+(i===which?'D-STATCOM':'')+'</div>').join('')
+ el('sites').innerHTML=sites.map((x,i)=>'<tr class="'+(i===which?'active':'')+'">'+cells([x.name,fmt(x.need)+' kVAr',fmt(x.use)+' kVAr',v(Math.max(...x.vals)),x.pass?'In band':'Outside'])+'</tr>').join('')
+ const possible=sites.filter(x=>x.pass),least=Math.min(...possible.map(x=>x.need)),tied=possible.filter(x=>x.need<=least+.00001)
+ el('siteResult').textContent=!possible.length?'No candidate keeps every bus in band at this rating. Try a larger rating.':tied.length===1?tied[0].name+' needs the least absorption for this example: '+fmt(least)+' kVAr. This does not identify an actual installation site.':'Multiple sites tie at '+fmt(least)+' kVAr. These voltages alone cannot select a site.'
+}
+for(const id of ['sGrid','sLoad','sRate','site','pattern'])el(id).onchange=()=>{stopSweep();updateSizes()}
+el('cycleSize').onclick=()=>{if(sweepTimer)return stopSweep();el('sRate').selectedIndex=0;updateSizes();el('cycleSize').textContent='Ⅱ Pause';sweepTimer=setInterval(()=>{el('sRate').selectedIndex++;updateSizes();if(el('sRate').selectedIndex===ratings.length-1)stopSweep()},1600)}
 function restart(){t=0;high=el('lg_event').value!=='dip';prepare();paint()}
 el('lg_event').onchange=restart;el('lg_reset').onclick=restart;el('lg_mode').onchange=()=>{prepare();paint()}
 el('lg_play').onclick=()=>{playing=!playing;paint()}
@@ -1156,7 +1275,7 @@ el('lg_calc').setAttribute('aria-label','Live calculation');const home=document.
 function mount(){if(!nav.contains(home))nav.prepend(home)}
 mount();new MutationObserver(mount).observe(nav,{childList:true})
 function show(on){
- host.hidden=!on;document.body.classList.toggle('gridHome',on);home.classList.toggle('on',on);home.setAttribute('aria-pressed',String(on))
+ if(!on)stopSweep();host.hidden=!on;document.body.classList.toggle('gridHome',on);home.classList.toggle('on',on);home.setAttribute('aria-pressed',String(on))
  if(on){halt();pause();hideHint();paint();nav.querySelectorAll('[data-main]').forEach(b=>b.setAttribute('aria-pressed','false'))}
 }
 home.onclick=()=>show(true)
@@ -1164,7 +1283,7 @@ nav.addEventListener('click',e=>{if(e.target.closest('[data-main]'))show(false)}
 restart();show(true)
 setInterval(()=>{
  const now=performance.now(),dt=Math.min(120,now-last);last=now
- if(!host.hidden&&playing&&!document.hidden){
+ if(!host.hidden&&panel.hidden&&playing&&!document.hidden){
  t+=dt/10*Number(el('lg_speed').value)
  if(t>2600){t=0;if(el('lg_event').value==='auto')high=!high;prepare()}
  paint()
@@ -1172,5 +1291,6 @@ setInterval(()=>{
 },60)
 })()
 </script>
+
 
 </body></html>
