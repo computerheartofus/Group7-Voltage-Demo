@@ -1293,4 +1293,66 @@ setInterval(()=>{
 </script>
 
 
+<style>
+#resultOpen{background:#86f0ce;color:#06394a;font-size:13px;padding:7px 14px;border:0}
+#evidence{margin:auto;width:min(900px,95vw);max-height:92dvh;border:none;border-radius:18px;padding:0;background:#f4f8fc;color:#12314b;box-shadow:0 20px 80px #001b3940}
+#evidence .evtop{background:linear-gradient(118deg,#092945,#075e67);padding:22px;color:white;display:flex;align-items:center;justify-content:space-between}
+#evidence h2{color:inherit;font-size:23px;margin:4px 0}#evidence .evtop small{color:#aff4dd;font-weight:700;letter-spacing:1px}
+#evidence .evtabs,#evpick{display:flex;flex-wrap:wrap;gap:7px;margin:14px 20px}#evidence button[aria-pressed=true]{background:#006c64;color:white}
+#evbody{background:white;padding:19px;margin:14px 20px;border-radius:14px;border:1px solid #d5e2ed}#evbody p,#evbody details{font-size:14px;line-height:1.5;margin:10px 0}
+#evbody h3{font-size:18px;margin:0 0 12px}#evbody summary{cursor:pointer;color:#006b65;font-weight:700}
+#evbody .evrow{display:grid;grid-template-columns:minmax(105px,1.3fr) 2fr minmax(89px,1fr);gap:12px;align-items:center;font-size:14px;border-top:1px solid #edf2f7;padding:9px 0}
+.evrow b{text-align:right}.evrow i{background:#edf3f8;border-radius:6px;overflow:hidden}.evrow em{display:block;height:12px;border-radius:6px}
+#evbody .evcall{background:#e3f7f2;border-left:4px solid #078574;padding:10px;color:#0b524e}
+@media(max-width:600px){#evbody{margin:8px;padding:12px}#evidence .evtabs,#evpick{margin:10px}#evbody .evrow{font-size:12px;gap:5px}#resultOpen{display:block!important}}
+</style>
+<dialog id="evidence" aria-labelledby="evtitle"><div class="evtop"><div><small>SYNTHETIC DEMO</small><h2 id="evtitle">What changes the result?</h2></div><button id="evclose">Close</button></div>
+<div class="evtabs"></div><div id="evpick"></div><section id="evbody" aria-live="polite"></section></dialog>
+<script>
+;(()=>{
+const box=document.getElementById('evidence'),open=document.createElement('button'),out=box.querySelector('#evbody'),pick=box.querySelector('#evpick')
+open.id='resultOpen';open.textContent='Results ↗';open.title='Compare delivery delays, fixed-lag tests, modes and voltage control';open.setAttribute('aria-haspopup','dialog')
+document.getElementById('guide').before(open)
+const report=null, f=(n,d=3)=>Number(n).toFixed(d),names=['Delivery delay','Fixed lag','Mode decay','Voltage control']
+let page=0,h=30,delay=-1,hrs=2,tap=5
+const chips=(items,current,attr)=>items.map(([v,label])=>'<button '+attr+'="'+v+'" aria-pressed="'+(v===current)+'">'+label+'</button>').join('')
+const bars=(rows,unit,max=Math.max(...rows.map(x=>x[1])),digits=3)=>rows.map(([name,v,desc],j)=>'<div class="evrow" tabindex="0" title="'+desc+'"><span>'+name+'</span><i><em style="background:'+['#087e79','#355c99','#b57016','#65539f','#527383'][j%5]+';width:'+Math.min(100,100*v/(max||1))+'%"></em></i><b>'+f(v,digits)+' '+unit+'</b></div>').join('')
+const call=s=>'<p class="evcall">'+s+'</p>', help=s=>'<details><summary>How to read this result</summary><p>'+s+'</p></details>'
+function draw(){
+box.querySelector('.evtabs').innerHTML=chips(names.map((n,i)=>[i,n]),page,'data-ev')
+pick.innerHTML=page<2?chips([[30,'30 min ahead'],[120,'120 min ahead']],h,'data-lead-ev'):''
+let text=''
+if(page===0){
+pick.innerHTML+=chips([[-1,'Recorded timing'],[0,'Immediate'],[30,'+30 min'],[60,'+60 min'],[210,'+210 min']],delay,'data-delay-ev')
+const key=LAB.winners['Joint Hankel'],rows=forecastRows([key,'Previous day'],'Test',h,delay<0)
+if(delay>0){const info=historyInfo('Joint',LAB.models[key].d);for(const r of rows){let o=r.i-delay/30;while(o>=0&&!info.history[o])o--;r.vs[0]=valuesFor(key,o,r.t);r.origins[0]=o}}
+const a=rmse(rows,0),y=rmse(rows,1),ages=rows.map(r=>30*(r.t-r.origins[0])).sort((a,b)=>a-b)
+text='<h3>Does Joint Hankel beat yesterday?</h3><p>'+rows.length+' shared test targets · Three phases · Lower RMSE is better</p>'+bars([['Joint Hankel',a,'Original joint fit using the available DT history and consumer medians'],['Previous day',y,'Voltage at the target time one day earlier']],'V')+call((a<y?'Joint Hankel':a>y?'Previous day':'Neither method')+' has the lower error. The median span from the last usable block to the target is <b>'+ages[Math.floor(ages.length/2)]+' minutes</b>.')+'<p>Joint Hankel error in per unit = '+f(a)+' V ÷ 230 V = '+f(a/230,5)+'.</p>'+help('Recorded timing follows receipt timestamps in this dataset. The other buttons impose a DT delivery delay while keeping consumer receipt rules. A 210-minute delay plus a 30-minute lead requires eight half-hour steps. The previous-day baseline uses the same targets.')
+}else if(page===1){
+pick.innerHTML+=chips([[-1,'Recorded timing'],[0,'Immediate DT']],delay===-1?-1:0,'data-delay-ev')
+const rec=delay<0,rows=EXTRA.scores.filter(r=>r[0]===(rec?'Receipt':'Immediate')&&r[1]==='Test'&&+r[2]===h)
+const lookup=k=>+rows.find(r=>r[3]===k)[5]
+text='<h3>What if consumer readings are exactly two hours old?</h3><p>'+rows[0][4]+' common test targets · RMSE across R, Y and B</p>'+bars([['Fixed Hankel',lookup('Fixed Hankel'),'Two successive states with a fixed consumer lag'],['With daily input',lookup('Fixed daily'),'DMD with the prior-day voltage as an input'],['Previous day',lookup('Yesterday'),'Direct daily baseline']],'V')
+
+text+=help('The original model mixes consumer ages. A fixed lag compares readings from the same relative time. The number of eligible targets can change between timing settings. Compare values within one setting.')
+}else if(page===2){
+pick.innerHTML=chips([[.5,'30 minutes'],[2,'2 hours'],[6,'6 hours'],[24,'24 hours']],hrs,'data-hrs')
+const modes=['Joint DMD','Joint Hankel'].map(k=>[k,Math.max(...LAB.models[LAB.winners[k]].modes.map(([x,y])=>Math.hypot(x,y)))])
+if(report)modes.push(['Fixed Hankel',report.rho])
+text='<h3>How much of the slowest mode remains?</h3>'+bars(modes.map(([k,r])=>[k,100*r**(hrs*2),'Magnitude per step '+f(r,5)+' raised to '+hrs*2+' steps']),'%',100,2)+modes.map(([k,r])=>'<p><b>'+k+'</b> · |λ| = '+f(r,5)+' · '+(r>0&&r<1?'Decay time '+f(-.5/Math.log(r),2)+' h':'No finite decay time')+'</p>').join('')+call('Retention describes fitted amplitude. It cannot establish grid stability or tell a controller to inject reactive power.')+help('Each step lasts 30 minutes. Multiply amplitude by |λ| at every step. A decay time is the time to reach about 37% of the starting amplitude. State construction, rank and training coverage can change the fitted modes.')
+}else{
+pick.innerHTML=chips([[0,'No tap shift'],[2.5,'−2.5%'],[5,'−5%'],[7.5,'−7.5%'],[10,'−10%']],tap,'data-tap-ev')
+const rows=asReplay(true,30),models=['Joint Hankel','Persistence']
+const base=[],lin=[],non=[],sat=[0,0]
+for(const r of rows){models.forEach((m,j)=>{const z=replay(r,m,'Schedule',80,20,50);sat[j]+=+(z.cmd<=-50);if(j===0){base.push(...r.actual);lin.push(...r.actual.map(v=>v+S*clip(z.cmd,50)));non.push(z.Vr,z.Vy,z.Vb)}})}
+const dev=x=>Math.sqrt(mean(x.map(v=>(v-230)**2))),b=dev(base),l=dev(lin)
+const blocks=gridRows.slice(...intervals.Test).map(r=>r.slice(0,3)).filter(r=>r.every(Number.isFinite)),shift=blocks.map(r=>r.map(v=>v*(1-tap/100))),ok=shift.filter(r=>r.every(v=>v>=218.5&&v<=241.5)).length,low=shift.filter(r=>Math.min(...r)<218.5).length
+text='<h3>Does the forecast change the command?</h3><p>'+rows.length+' decisions · 30-minute lead · 50 kVAr device · RMS deviation from 230 V</p>'+bars([['No control',b,'Original phase voltages'],['Linear sensitivity',l,'Voltage shift equals sensitivity times clipped command'],['Nonlinear two-bus',dev(non),'Reconstructed source and current-limited device at 80 kW and 20 kVAr']],'V')+call('Linear reduction <b>'+f(100*(1-l/b),2)+'%</b>. Full absorption requests · Joint Hankel '+sat[0]+'/'+rows.length+', persistence '+sat[1]+'/'+rows.length+'.')+'<h3>Uniform voltage reduction · '+tap+'%</h3><p>'+ok+' of '+blocks.length+' blocks have all phases in the 218.5–241.5 V study band. '+low+' have a low phase.</p>'+help('Tap buttons change the separate voltage-ratio scenario only. The chart above always compares the same two compensation models. Both are simulations. Transformer voltage cannot prove regulation at individual meters. The live grid starts each separate event at zero reactive output.')
+}
+out.innerHTML=text
+}
+box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='evclose'){box.close();return}const t=b.dataset;if(t.ev!=null){page=+t.ev;if(page===1&&delay>0)delay=0}else if(t.leadEv)h=+t.leadEv;else if(t.delayEv!=null)delay=+t.delayEv;else if(t.hrs)hrs=+t.hrs;else if(t.tapEv!=null)tap=+t.tapEv;draw()})
+open.onclick=()=>{draw();box.showModal()}
+})()
+</script>
 </body></html>
